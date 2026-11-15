@@ -588,7 +588,7 @@ export function englishTextToBytes(
   } else {
     const flatText = cleanText.replace(/\n+/g, " ");
     // Match sentences without splitting on decimal dots inside percentage numbers (e.g. 5.1% or 15.23%)
-    const sentenceRegex = /.*?(?:\.\.\.|…|;(?![\w])|\?(?![\w])|\.(?!\d))["'”’]*/g;
+    const sentenceRegex = /.*?(?:…|~|;(?![\w])|\?(?![\w])|\.(?!\d))["'”’]*/g;
     const matches = flatText.match(sentenceRegex) || [];
 
     for (const match of matches) {
@@ -598,18 +598,10 @@ export function englishTextToBytes(
       let endingStr = ".";
       let sentenceStr = trimmed;
 
-      if (trimmed.endsWith('~"') || trimmed.endsWith("...")) {
-        endingStr = "~";
-        sentenceStr = trimmed.replace(/\.\.\.["'”’]*$/, "").trim();
-      } else if (trimmed.endsWith('…"') || trimmed.endsWith("…")) {
-        endingStr = "…";
-        sentenceStr = trimmed.replace(/…["'”’]*$/, "").trim();
-      } else {
-        const endingMatch = trimmed.match(/([.;?])["'”’]*$/);
-        if (endingMatch) {
-          endingStr = endingMatch[1];
-          sentenceStr = trimmed.replace(/([.;?])["'”’]*$/, "").trim();
-        }
+      const endingMatch = trimmed.match(/(…|[;?~]|\.(?!\d))["'”’]*$/);
+      if (endingMatch) {
+        endingStr = endingMatch[1];
+        sentenceStr = trimmed.slice(0, endingMatch.index).trim();
       }
 
       if (sentenceStr.length > 0) {

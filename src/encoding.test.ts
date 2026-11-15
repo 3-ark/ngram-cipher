@@ -24,6 +24,17 @@ describe("Reversible Encoding and Decoding Module", () => {
     }
   });
 
+  it("should round-trip news sentence endings encoded with a tilde", () => {
+    const payload = Uint8Array.from(
+      { length: 256 },
+      (_, index) => (index * 73 + 19) & 0xff
+    );
+    const text = bytesToEnglishText(payload);
+
+    expect(text).toContain("~");
+    expect(Array.from(englishTextToBytes(text))).toEqual(Array.from(payload));
+  });
+
   it("should round-trip every distinct news template length", () => {
     const observedLengths = new Set<number>();
     const expectedLengths = TEMPLATES.map(template => template.length).sort((a, b) => a - b);
@@ -38,8 +49,8 @@ describe("Reversible Encoding and Decoding Module", () => {
       });
       const text = bytesToEnglishText(payload);
       expect(text).not.toMatch(/\b\d+(?:\.\d+)?x\b/i);
-      for (const sentence of text.split(/(?<=[;…\.]["'”’]*)\s+/)) {
-        const words = sentence.replace(/^[ "'“‘]+|[ "'”’.,!?;:]+$/g, "").split(/\s+/);
+      for (const sentence of text.split(/(?<=[;…~\.]["'”’]*)\s+/)) {
+        const words = sentence.replace(/^[ "'“‘]+|[ "'”’.,!?;:~]+$/g, "").split(/\s+/);
         observedLengths.add(words.length);
       }
       expect(Array.from(englishTextToBytes(text))).toEqual(Array.from(payload));
@@ -55,9 +66,9 @@ describe("Reversible Encoding and Decoding Module", () => {
     );
     const text = bytesToEnglishText(payload);
     const sentenceLengths = text
-      .split(/(?<=[;…\.]["'”’]*)\s+/)
+      .split(/(?<=[;…~\.]["'”’]*)\s+/)
       .filter(sentence => sentence.length > 0)
-      .map(sentence => sentence.replace(/^[ "'“‘]+|[ "'”’.,!?;:]+$/g, "").split(/\s+/).length);
+      .map(sentence => sentence.replace(/^[ "'“‘]+|[ "'”’.,!?;:~]+$/g, "").split(/\s+/).length);
 
     expect(sentenceLengths.length).toBeGreaterThan(10);
     expect(sentenceLengths.every(length => length >= 5)).toBe(true);
@@ -83,7 +94,7 @@ describe("Reversible Encoding and Decoding Module", () => {
         return state & 0xff;
       });
       const text = bytesToEnglishText(payload);
-      const sentences = text.match(/[^;…\.]+[;…\.]+/g) ?? [];
+      const sentences = text.match(/[^;…~\.]+[;…~\.]+/g) ?? [];
 
       afterDiscourseCount += (text.match(/\bAfter [a-z]+,/gi) ?? []).length;
       sentenceCount += sentences.length;
@@ -108,7 +119,7 @@ describe("Reversible Encoding and Decoding Module", () => {
         return state & 0xff;
       });
       const text = bytesToEnglishText(payload);
-      const sentences = text.match(/(?:\.\.\.|…|;|\.(?!\d))/g) ?? [];
+      const sentences = text.match(/(?:\.\.\.|…|~|;|\.(?!\d))/g) ?? [];
       const locationMentions = [...text.matchAll(/\bin\s+([a-z]+)\b/gi)]
         .filter(match => locations.has(match[1].toLowerCase()));
 
@@ -131,7 +142,7 @@ describe("Reversible Encoding and Decoding Module", () => {
         (_, index) => (seed * 37 + index * 73 + 11) & 0xff
       );
       const text = bytesToEnglishText(payload);
-      const sentences = text.match(/[^;…\.]+[;…\.]+/g) ?? [];
+      const sentences = text.match(/[^;…~\.]+[;…~\.]+/g) ?? [];
       causalCount += (text.match(/\b(?:because|as|since|while)\b/gi) ?? []).length;
       sentenceCount += sentences.length;
       expect(text).not.toMatch(/\b(?:therefore|hence|whereas)\b/i);
@@ -151,8 +162,8 @@ describe("Reversible Encoding and Decoding Module", () => {
         (_, index) => (seed * 53 + index * 97 + 7) & 0xff
       );
       const text = bytesToEnglishText(payload);
-      sawConditional ||= /\bIf\b[^;…\.]*,\s/i.test(text);
-      sawRelativeClause ||= /,\swhich\b[^;…\.]*,\s/i.test(text);
+      sawConditional ||= /\bIf\b[^;…~\.]*,\s/i.test(text);
+      sawRelativeClause ||= /,\swhich\b[^;…~\.]*,\s/i.test(text);
       sawHowever ||= /\b(?:however|meanwhile|nevertheless|nonetheless|instead|also|currently|previously|finally|ultimately)\b/i.test(text);
       expect(Array.from(englishTextToBytes(text))).toEqual(Array.from(payload));
     }
@@ -178,7 +189,7 @@ describe("Reversible Encoding and Decoding Module", () => {
     expect(Array.from(englishTextToBytes(text))).toEqual(Array.from(payload));
 
     const openers = text
-      .split(/(?<=[;…\.])\s+/)
+      .split(/(?<=[;…~\.])\s+/)
       .map(sentence => {
         const opener = sentence.match(/^[A-Z][a-z]*/)?.[0].toLowerCase();
         return opener === "an" ? "a" : opener;
