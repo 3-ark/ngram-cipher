@@ -123,8 +123,10 @@
   <h1>🔏 English N-Gram Cipher Tester</h1>
 
   <div class="card">
-    <label for="password">Secret Password / Key</label>
-    <input type="password" id="password" placeholder="Enter password..." value="MySecretKey123">
+    <div id="passwordGroup">
+      <label for="password">Secret Password / Key</label>
+      <input type="password" id="password" placeholder="Enter password..." value="MySecretKey123">
+    </div>
 
     <label for="plaintext">Plaintext</label>
     <textarea id="plaintext" placeholder="Type message to encode...">Hello world! This secret message will be encoded into natural English text.</textarea>
@@ -185,11 +187,12 @@
   </div>
 
   <script type="module">
-    import { encode, decode, normalizeModelName } from './src/index.llm.ts';
+    import { encode, decode, equalLengthEncode, equalLengthDecode, normalizeModelName } from './src/index.llm.ts';
 
     const plaintextEl = document.getElementById('plaintext');
     const ciphertextEl = document.getElementById('ciphertext');
     const passwordEl = document.getElementById('password');
+    const passwordGroupEl = document.getElementById('passwordGroup');
     const styleEl = document.getElementById('style');
     const llmPanelEl = document.getElementById('llmPanel');
     const llmModelEl = document.getElementById('llmModel');
@@ -207,22 +210,26 @@
     function updateStyleUI() {
       const selectedStyle = styleEl.value;
       if (selectedStyle === 'llm') {
+        passwordGroupEl.style.display = 'block';
         llmPanelEl.style.display = 'block';
         llmStdFieldsEl.style.display = 'block';
         llmEqualLengthFieldsEl.style.display = 'none';
         encodeBtnEl.textContent = '🤖 Encode with ONNX LLM';
         decodeBtnEl.textContent = '🔓 Decode with ONNX LLM';
       } else if (selectedStyle === 'equal-length') {
+        passwordGroupEl.style.display = 'none';
         llmPanelEl.style.display = 'block';
         llmStdFieldsEl.style.display = 'none';
         llmEqualLengthFieldsEl.style.display = 'block';
         encodeBtnEl.textContent = '🤖 Encode with Equal-Length LLM';
         decodeBtnEl.textContent = '🔓 Decode with Equal-Length LLM';
       } else if (selectedStyle === 'poetry') {
+        passwordGroupEl.style.display = 'block';
         llmPanelEl.style.display = 'none';
         encodeBtnEl.textContent = '🔒 Encode to Poetry';
         decodeBtnEl.textContent = '🔓 Decode to Plaintext';
       } else {
+        passwordGroupEl.style.display = 'block';
         llmPanelEl.style.display = 'none';
         encodeBtnEl.textContent = '🔒 Encode to English Prose';
         decodeBtnEl.textContent = '🔓 Decode to Plaintext';
@@ -286,8 +293,9 @@
       try {
         const text = plaintextEl.value;
         const pass = passwordEl.value;
+        const selectedStyle = styleEl.value;
         if (!text) return showError('Please enter plaintext to encode.');
-        if (!pass) return showError('Please enter a password.');
+        if (selectedStyle !== 'equal-length' && !pass) return showError('Please enter a password.');
 
         const isLlm = styleEl.value === 'llm' || styleEl.value === 'equal-length';
         if (isLlm) {
@@ -298,7 +306,14 @@
           showStatus(null);
         }
 
-        const result = await encode(text, pass, buildOptions());
+        const selectedStyle = styleEl.value;
+        let result;
+        if (selectedStyle === 'equal-length') {
+          const opts = buildOptions();
+          result = await equalLengthEncode(text, opts.encoding);
+        } else {
+          result = await encode(text, pass, buildOptions());
+        }
         ciphertextEl.value = result;
         showStatus(isLlm ? '✅ Encoding complete! ONNX model cached in browser IndexedDB.' : null);
       } catch (err) {
@@ -312,8 +327,9 @@
       try {
         const cipher = ciphertextEl.value;
         const pass = passwordEl.value;
+        const selectedStyle = styleEl.value;
         if (!cipher) return showError('Please enter English ciphertext to decode.');
-        if (!pass) return showError('Please enter a password.');
+        if (selectedStyle !== 'equal-length' && !pass) return showError('Please enter a password.');
 
         const isLlm = styleEl.value === 'llm' || styleEl.value === 'equal-length';
         if (isLlm) {
@@ -324,7 +340,14 @@
           showStatus(null);
         }
 
-        const result = await decode(cipher, pass, buildOptions());
+        const selectedStyle = styleEl.value;
+        let result;
+        if (selectedStyle === 'equal-length') {
+          const opts = buildOptions();
+          result = await equalLengthDecode(cipher, opts.encoding);
+        } else {
+          result = await decode(cipher, pass, buildOptions());
+        }
         plaintextEl.value = result;
         showStatus(isLlm ? '✅ Decoding complete!' : null);
       } catch (err) {
