@@ -1,6 +1,6 @@
-# ngram-cipher 🔏💬
+**warning** For the two LLM methods, a update of transformer.js might break the decoding, a different CPU might break it too.
 
-**Still working in progress, not usable!!!**
+# ngram-cipher 🔏💬
 
 > Natural English N-Gram Steganographic Cipher Encoder and Decoder for JavaScript & TypeScript.
 
