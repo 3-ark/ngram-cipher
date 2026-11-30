@@ -289,6 +289,9 @@ npm run typecheck
 
 # Build ESM & CJS distribution bundles + types
 npm run build
+
+# Demo
+npm run dev
 ```
 
 ---
