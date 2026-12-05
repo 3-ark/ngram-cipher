@@ -142,13 +142,13 @@ async function g(e, n, r = a.crypto) {
 var _ = /* @__PURE__ */ new Uint32Array(256);
 for (let e = 0; e < 256; e++) {
 	let t = e;
-	for (let e = 0; e < 8; e++) t = t & 1 ? 3988292384 ^ t >>> 1 : t >>> 1;
+	for (let e = 0; e < 8; e++) t = t & 1 ? 0xedb88320 ^ t >>> 1 : t >>> 1;
 	_[e] = t >>> 0;
 }
 function v(e) {
-	let t = 4294967295;
+	let t = 0xffffffff;
 	for (let n = 0; n < e.length; n++) t = _[(t ^ e[n]) & 255] ^ t >>> 8;
-	return (t ^ 4294967295) >>> 0;
+	return (t ^ 0xffffffff) >>> 0;
 }
 function y(e, t = a.framing) {
 	let r = e.subarray(0, 16), i = e.subarray(16);
@@ -2942,7 +2942,7 @@ function _n(e) {
 		avgSentenceLength: 0,
 		vocabularyCoverage: 0,
 		bigramUniqueness: 0,
-		perplexityEstimate: Infinity
+		perplexityEstimate: 1e400
 	};
 	let r = new Set(N), i = 0;
 	for (let e of n) r.has(e) && i++;
@@ -2950,7 +2950,7 @@ function _n(e) {
 	for (let e = 0; e < n.length - 1; e++) a.push(`${n[e]} ${n[e + 1]}`);
 	let o = new Set(a), s = 0;
 	for (let e of n) {
-		let t = r.has(e) ? 1 / 256 : 1 / 1e4;
+		let t = r.has(e) ? 1 / 256 : 1e-4;
 		s += Math.log2(t);
 	}
 	let c = 2 ** (-s / n.length);
@@ -3007,12 +3007,12 @@ var vn = class {
 }, bn = {
 	".": "0",
 	";": "10",
-	"...": "110",
+	"~": "110",
 	"…": "111"
 }, xn = {
 	0: ".",
 	10: ";",
-	110: "...",
+	110: "~",
 	111: "…"
 }, Sn = {
 	the: "0",
@@ -3154,14 +3154,15 @@ function Fn(e, t) {
 var In = [
 	".",
 	" —",
-	"...",
+	"",
 	","
 ], Ln = {
 	".": 0,
 	" —": 1,
-	"...": 2,
+	"": 2,
+	"~": 2,
 	",": 3,
-	"?": 0
+	"?": 2
 };
 function Rn(e) {
 	return e.charAt(0).toUpperCase() + e.slice(1);
@@ -3256,25 +3257,19 @@ function Vn(e, t = a.encoding) {
 	if (n) {
 		let e = i.split("\n").map((e) => e.trim()).filter((e) => e.length > 0);
 		for (let t of e) {
-			let e = t, n = ".";
-			t.endsWith("...") ? (n = "...", e = t.slice(0, -3).trim()) : t.endsWith(" —") ? (n = " —", e = t.slice(0, -2).trim()) : t.endsWith("—") ? (n = " —", e = t.slice(0, -1).trim()) : /[,.!?]$/.test(t) && (n = t.slice(-1), e = t.slice(0, -1).trim()), e.length > 0 && o.push({
+			let e = t, n = "";
+			t.endsWith("~") || t.endsWith("...") ? (n = "~", e = t.slice(0, t.endsWith("~") ? -1 : -3).trim()) : t.endsWith(" —") ? (n = " —", e = t.slice(0, -2).trim()) : t.endsWith("—") ? (n = " —", e = t.slice(0, -1).trim()) : /[,.!?]$/.test(t) && (n = t.slice(-1), e = t.slice(0, -1).trim()), e.length > 0 && o.push({
 				sentenceStr: e,
 				endingStr: n
 			});
 		}
 	} else {
-		let e = i.replace(/\n+/g, " ").match(/.*?(?:\.\.\.|…|;(?![\w])|\?(?![\w])|\.(?!\d))["'”’]*/g) || [];
+		let e = i.replace(/\n+/g, " ").match(/.*?(?:…|~|;(?![\w])|\?(?![\w])|\.(?!\d))["'”’]*/g) || [];
 		for (let t of e) {
 			let e = t.trim();
 			if (!e) continue;
-			let n = ".", r = e;
-			if (e.endsWith("...\"") || e.endsWith("...")) n = "...", r = e.replace(/\.\.\.["'”’]*$/, "").trim();
-			else if (e.endsWith("…\"") || e.endsWith("…")) n = "…", r = e.replace(/…["'”’]*$/, "").trim();
-			else {
-				let t = e.match(/([.;?])["'”’]*$/);
-				t && (n = t[1], r = e.replace(/([.;?])["'”’]*$/, "").trim());
-			}
-			r.length > 0 && o.push({
+			let n = ".", r = e, i = e.match(/(…|[;?~]|\.(?!\d))["'”’]*$/);
+			i && (n = i[1], r = e.slice(0, i.index).trim()), r.length > 0 && o.push({
 				sentenceStr: r,
 				endingStr: n
 			});
@@ -3341,7 +3336,7 @@ function Vn(e, t = a.encoding) {
 	return p === -1 ? /* @__PURE__ */ new Uint8Array() : f.subarray(0, p);
 }
 // src/ngram.ts
-var Q = 10485760, Hn = 16, Un = /* @__PURE__ */ "the.be.to.of.and.a.in.that.have.i.it.for.not.on.with.he.as.you.do.at.this.but.his.by.from.they.we.say.her.she.or.an.will.my.one.all.would.there.their.what.so.up.out.if.about.who.get.which.go.me.when.make.can.like.time.no.just.him.know.take.people.into.year.your.good.some.could.them.see.other.than.then.now.look.only.come.its.over.think.also.back.after.use.two.how.our.work.first.well.way.even.new.want.because.any.these.give.day.most.us.hello.world.secret.message.encoded.natural.english.text.is.are.was.were.has.had.said.more.very.much.through.before.between.under".split("."), Wn = new Map(Un.map((e, t) => [e, t])), $ = new TextEncoder();
+var Q = 0xa00000, Hn = 16, Un = /* @__PURE__ */ "the.be.to.of.and.a.in.that.have.i.it.for.not.on.with.he.as.you.do.at.this.but.his.by.from.they.we.say.her.she.or.an.will.my.one.all.would.there.their.what.so.up.out.if.about.who.get.which.go.me.when.make.can.like.time.no.just.him.know.take.people.into.year.your.good.some.could.them.see.other.than.then.now.look.only.come.its.over.think.also.back.after.use.two.how.our.work.first.well.way.even.new.want.because.any.these.give.day.most.us.hello.world.secret.message.encoded.natural.english.text.is.are.was.were.has.had.said.more.very.much.through.before.between.under".split("."), Wn = new Map(Un.map((e, t) => [e, t])), $ = new TextEncoder();
 function Gn(e, t) {
 	let n = new Uint8Array(t), r = 0, i = (e) => r + e.length >= t ? !1 : (n.set(e, r), r += e.length, !0), a = 0;
 	for (let t of e.matchAll(/[A-Za-z]+/g)) {
